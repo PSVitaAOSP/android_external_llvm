@@ -15,6 +15,8 @@
 package llvm
 
 import (
+	"runtime"
+
 	"android/soong/android"
 	"android/soong/cc"
 
@@ -81,8 +83,15 @@ func llvmDefaults(ctx android.LoadHookContext) {
 	ctx.AppendProperties(p)
 }
 
+// The host libLLVM/libclang normally come from prebuilts/sdk/tools, which only
+// has linux_x86_64 and darwin_x86_64 builds. On any other host (e.g. a native
+// aarch64 Linux build machine) they have to be built from source.
+func hostHasLlvmPrebuilts() bool {
+	return runtime.GOARCH == "amd64"
+}
+
 func forceBuildLlvmComponents(ctx android.LoadHookContext) {
-	if !ctx.AConfig().IsEnvTrue("FORCE_BUILD_LLVM_COMPONENTS") {
+	if !ctx.AConfig().IsEnvTrue("FORCE_BUILD_LLVM_COMPONENTS") && hostHasLlvmPrebuilts() {
 		type props struct {
 			Target struct {
 				Host struct {
